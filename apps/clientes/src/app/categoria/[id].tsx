@@ -1,7 +1,7 @@
 // Una categoría principal (Emprendimientos o Restaurantes) con sus subcategorías.
 import { MAIN_CATEGORIES, colors, fonts, subcategoriesOf, useAuth, type Business, type CategoryNode, type MainCategory, type SearchOrder, radius, spacing, typography } from '@zipa/shared';
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react-native';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,6 +31,13 @@ export default function Categoria() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState(false);
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
+  // Fila de categorías: se corre sola para que la elegida quede a la vista (también si se eligió en el panel).
+  const filaRef = useRef<{ scrollTo: (o: { x: number; animated: boolean }) => void } | null>(null);
+  const posiciones = useRef<Record<string, number>>({});
+  useEffect(() => {
+    const x = posiciones.current[subcategory ?? 'todo'];
+    if (x !== undefined) filaRef.current?.scrollTo({ x: Math.max(0, x - spacing.xs), animated: true });
+  }, [subcategory, subs]);
   const filtroActual = useMemo(() => ({ subcategory, order }), [subcategory, order]);
   // Cuántos lugares habría con un filtro, para el botón «Ver N lugares» del panel.
   const contar = useCallback(async (f: { subcategory: string | null; order: SearchOrder }) => {
@@ -89,21 +96,23 @@ export default function Categoria() {
           </View>
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsWrap} contentContainerStyle={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Subcategorías">
-          <Pressable accessibilityRole="button" accessibilityLabel={`Filtros${nFiltros ? `, ${nFiltros} activos` : ''}`} onPress={() => setFiltrosAbiertos(true)}
-            style={({ pressed }) => [styles.chip, styles.chipFiltros, pressed && { opacity: 0.85 }]}>
-            <SlidersHorizontal size={18} color={colors.text} />
-            <Text style={styles.chipText}>Filtros{nFiltros ? ` (${nFiltros})` : ''}</Text>
-          </Pressable>
+        <View style={styles.fila}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Filtros${nFiltros ? `, ${nFiltros} activos` : ''}`} onPress={() => setFiltrosAbiertos(true)}
+          style={({ pressed }) => [styles.chip, styles.chipFiltros, pressed && { opacity: 0.85 }]}>
+          <SlidersHorizontal size={18} color={colors.text} />
+          <Text style={styles.chipText}>Filtros{nFiltros ? ` (${nFiltros})` : ''}</Text>
+        </Pressable>
+        <ScrollView ref={filaRef as never} horizontal showsHorizontalScrollIndicator={false} style={styles.chipsWrap} contentContainerStyle={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Subcategorías">
           {[{ id: null as string | null, name: 'Todo' }, ...subs].map((c) => {
             const on = c.id === subcategory;
             return (
-              <Pressable key={c.id ?? 'todo'} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setSubcategory(c.id)} style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && { opacity: 0.85 }]}>
+              <Pressable key={c.id ?? 'todo'} onLayout={(e) => { posiciones.current[c.id ?? 'todo'] = e.nativeEvent.layout.x; }} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setSubcategory(c.id)} style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && { opacity: 0.85 }]}>
                 <Text style={[styles.chipText, on && styles.chipTextOn]}>{c.name}</Text>
               </Pressable>
             );
           })}
         </ScrollView>
+        </View>
 
         {nFiltros > 0 && (
           <View style={styles.activos}>
@@ -163,8 +172,9 @@ const styles = StyleSheet.create({
   title: { ...typography.title, color: colors.text },
   sub: { ...typography.body, color: colors.textMuted },
 
-  chipsWrap: { marginHorizontal: -20 },
-  chips: { paddingHorizontal: spacing.lg, gap: spacing.xs },
+  fila: { flexDirection: 'row', alignItems: 'center', marginRight: -spacing.lg },
+  chipsWrap: { flex: 1 },
+  chips: { paddingLeft: spacing.xs, paddingRight: spacing.lg, gap: spacing.xs },
   chip: { minHeight: 44, paddingHorizontal: spacing.md, justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { ...typography.label, fontFamily: fonts.bold, color: colors.text },
