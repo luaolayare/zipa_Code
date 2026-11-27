@@ -6,7 +6,14 @@ import { Cover } from './Cover';
 import { Pill } from './Pill';
 import { Rating } from './Rating';
 
-export const openBusiness = (id: string) => router.push({ pathname: '/negocio/[id]', params: { id } });
+// Evita abrir la misma ficha dos veces seguidas (por ejemplo, un toque doble o el toque del slider en movimiento).
+let ultimaApertura = { id: '', t: 0 };
+export const openBusiness = (id: string) => {
+  const ahora = Date.now();
+  if (ultimaApertura.id === id && ahora - ultimaApertura.t < 800) return;
+  ultimaApertura = { id, t: ahora };
+  router.push({ pathname: '/negocio/[id]', params: { id } });
+};
 
 /**
  * Fila de lista.
