@@ -118,10 +118,12 @@ const toProduct = (r: any): Product => ({
   sortOrder: r.sort_order ?? 0,
   photoLabel: r.photo_label ?? null,
   photos: ((r.product_photos ?? []) as ProductPhoto[]).slice().sort((a, b) => a.position - b.position),
+  options: ((r.product_options ?? []) as any[]).slice().sort((a, b) => a.sort_order - b.sort_order)
+    .map((o) => ({ id: o.id, name: o.name, priceCop: o.price_cop ?? null, available: o.available ?? true })),
 });
 
 /** Columnas de producto con sus fotos adicionales (migración 0017). */
-const PRODUCT_SELECT = '*, product_photos(id, url, label, position)';
+const PRODUCT_SELECT = '*, product_photos(id, url, label, position), product_options(id, name, price_cop, available, sort_order)';
 
 /** Foto adicional tal como la edita el negocio. */
 export interface ExtraPhotoInput {
@@ -192,6 +194,14 @@ export interface ProductInput {
   photoLabel?: string | null; // descripción de la foto principal
   photoUrl?: string | null; // principal: una foto ya guardada (al elegir otra como principal)
   extras?: ExtraPhotoInput[]; // hasta 3 fotos más; si se omite, no se tocan
+  options?: ProductOptionInput[]; // opciones (tamaño, sabor…), hasta 8; si se omite, no se tocan
+}
+
+/** Opción de un producto tal como la edita el negocio (migración 0028). */
+export interface ProductOptionInput {
+  name: string;
+  priceCop: number | null;
+  available?: boolean;
 }
 
 const extFor = (mime: string, fallback: string) => {
@@ -942,6 +952,9 @@ export function createApi(db: SupabaseClient | null, options: { storage?: KeyVal
           photos: input.extras
             ? input.extras.slice(0, 3).map((e, i) => ({ id: e.id ?? `demo-f-${Date.now()}-${i}`, url: e.file?.uri ?? e.url ?? '', label: e.label?.trim() || null, position: i + 1 }))
             : existing?.photos ?? [],
+          options: input.options
+            ? input.options.slice(0, 8).filter((o) => o.name.trim()).map((o, i) => ({ id: `demo-o-${Date.now()}-${i}`, name: o.name.trim(), priceCop: o.priceCop, available: o.available ?? true }))
+            : existing?.options ?? [],
         };
         if (!input.photo && input.photoUrl) p.photoUrl = input.photoUrl;
         demoProducts = [...demoProducts.filter((x) => x.id !== p.id), p];
@@ -1018,6 +1031,18 @@ export function createApi(db: SupabaseClient | null, options: { storage?: KeyVal
             ? await db.from('product_photos').update(row).eq('id', e.id)
             : await db.from('product_photos').insert({ product_id: id, ...row });
           if (error) throw new Error(error.message.includes('hasta 4 fotos') ? 'Cada producto puede tener hasta 4 fotos.' : 'No pudimos guardar las fotos. Intenta de nuevo.');
+        }
+      }
+
+      // Opciones (migración 0028): se reemplazan completas, en el orden en que las dejó el negocio.
+      if (input.options) {
+        const { error: eDel } = await db.from('product_options').delete().eq('product_id', id);
+        if (eDel) throw new Error('No pudimos guardar las opciones. Intenta de nuevo.');
+        const filas = input.options.slice(0, 8).filter((o) => o.name.trim())
+          .map((o, i) => ({ product_id: id, name: o.name.trim().slice(0, 40), price_cop: o.priceCop, available: o.available ?? true, sort_order: i }));
+        if (filas.length) {
+          const { error: eIns } = await db.from('product_options').insert(filas);
+          if (eIns) throw new Error(eIns.message.includes('hasta 8') ? 'Un producto puede tener hasta 8 opciones.' : 'No pudimos guardar las opciones. Intenta de nuevo.');
         }
       }
 

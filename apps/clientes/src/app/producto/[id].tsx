@@ -1,5 +1,5 @@
 // Producto: galería (video aprobado y fotos), datos, «Ver en 3D» solo si hay modelo, y calificar.
-import { PlateArt, colors, fonts, formatCop, radius, sizes, slideIndex, spacing, typography, useAuth, type Business, type Product, restaurantOf } from '@zipa/shared';
+import { PlateArt, colors, fonts, formatCop, productPriceLabel, radius, sizes, slideIndex, spacing, typography, useAuth, type Business, type Product, restaurantOf } from '@zipa/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ScanLine } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
@@ -141,7 +141,20 @@ export default function ProductoScreen() {
         )}
         <Text style={styles.h1} accessibilityRole="header">{product.name}</Text>
         {!!product.description && <Text style={styles.description}>{product.description}</Text>}
-        <Text style={styles.price}>{formatCop(product.priceCop)}</Text>
+        <Text style={styles.price}>{productPriceLabel(product)}</Text>
+        {product.options.length > 0 && (
+          <View style={styles.opciones} accessibilityLabel="Opciones del producto">
+            <Text style={styles.opcionesTitulo}>Opciones</Text>
+            {product.options.map((o, i) => (
+              <View key={o.id} style={[styles.opcion, i > 0 && styles.opcionBorde]}
+                accessible accessibilityLabel={`${o.name}, ${formatCop(o.priceCop)}${o.available ? '' : ', no disponible'}`}>
+                <Text style={[styles.opcionNombre, !o.available && styles.opcionOff]}>{o.name}</Text>
+                {!o.available && <Text style={styles.opcionAgotada}>No disponible</Text>}
+                <Text style={[styles.opcionPrecio, !o.available && styles.opcionOff]}>{o.priceCop == null ? '—' : formatCop(o.priceCop)}</Text>
+              </View>
+            ))}
+          </View>
+        )}
 
 
         {ar && (
@@ -177,6 +190,14 @@ const styles = StyleSheet.create({
   h1: { ...typography.title, textAlign: 'left' },
   description: { ...typography.body, marginTop: spacing.xxs },
   price: { ...typography.title, color: colors.price, marginVertical: spacing.xs },
+  opciones: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, marginBottom: spacing.sm },
+  opcionesTitulo: { ...typography.overline, paddingTop: spacing.xs, paddingBottom: spacing.xxs },
+  opcion: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 48 },
+  opcionBorde: { borderTopWidth: 1, borderTopColor: colors.border },
+  opcionNombre: { ...typography.body, fontFamily: fonts.semibold, color: colors.text, flex: 1 },
+  opcionPrecio: { ...typography.body, fontFamily: fonts.bold, color: colors.price },
+  opcionOff: { color: colors.textMuted, textDecorationLine: 'line-through' },
+  opcionAgotada: { ...typography.caption, fontFamily: fonts.bold, color: colors.textMuted },
   primary: { minHeight: sizes.button, borderRadius: radius.md, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, marginTop: spacing.xs },
   primaryText: { ...typography.subtitle, color: '#FFFFFF' },
   outline: { minHeight: sizes.button, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.text, alignItems: 'center', justifyContent: 'center', marginTop: spacing.xs, paddingHorizontal: spacing.md },
