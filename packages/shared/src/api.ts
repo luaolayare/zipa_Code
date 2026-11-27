@@ -8,7 +8,7 @@ import { DEMO_BUSINESSES, DEMO_PRODUCTS, DEMO_REVIEWS } from './demo';
 import type { ConsentInput } from './legal';
 import { OffensiveTextError, findOffensiveWords } from './moderation';
 import { ZIPAQUIRA, municipio as municipioPorCodigo, type EstadoCiudad } from './territorio';
-import type { Business, BusinessType, Category, CategoryNode, MainCategory, Product, ProductPhoto, Review, ReviewStatus, SearchOptions } from './types';
+import type { Business, BusinessType, PromoPopup, Category, CategoryNode, MainCategory, Product, ProductPhoto, Review, ReviewStatus, SearchOptions } from './types';
 
 /** Cédula o NIT sin puntos ni espacios: "1.234.567" → "1234567", "900.123.456-7" → "900123456-7". */
 export const normalizeIdNumber = (raw: string) => raw.replace(/[^0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
@@ -391,6 +391,19 @@ export function createApi(db: SupabaseClient | null, options: { storage?: KeyVal
       const { data, error } = await db.rpc('negocios_destacados', { p_limite: limit, p_municipio: municipio });
       if (error) throw error;
       return ((data as unknown[]) ?? []).map(toBusiness);
+    },
+
+    /** Pop-up publicitario vigente en la ciudad, o null (migración 0027). Nunca lanza: si falla, no hay pop-up. */
+    async currentPopup(municipio: string): Promise<PromoPopup | null> {
+      if (!db) return null;
+      try {
+        const { data, error } = await db.rpc('popup_vigente', { p_municipio: municipio });
+        if (error || !data) return null;
+        const p = data as { id: string; business_id: string; negocio: string; logo_url: string | null; titulo: string; texto: string | null; imagen_url: string | null; boton: string };
+        return { id: p.id, businessId: p.business_id, businessName: p.negocio, logoUrl: p.logo_url, title: p.titulo, text: p.texto, imageUrl: p.imagen_url, button: p.boton };
+      } catch {
+        return null;
+      }
     },
 
     /** Ciudades configuradas por el equipo y su estado (las que no están, son «próximamente»). */

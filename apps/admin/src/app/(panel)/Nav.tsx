@@ -23,6 +23,7 @@ export function Nav({ negocios, videos, resenas, reportes }: { negocios: number;
       <p className="nav-group">Negocios</p>
       {item('/negocios', 'Negocios', negocios)}
       {item('/destacados', 'Destacados')}
+      {item('/publicidad', 'Publicidad')}
       {item('/categorias', 'Categorías')}
       {item('/ciudades', 'Ciudades')}
       <p className="nav-group">Moderación</p>

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BusinessRow } from '@/components/BusinessRow';
 import { CarouselCard } from '@/components/CarouselCard';
+import { PromoPopup } from '@/components/PromoPopup';
 import { RankCard } from '@/components/RankCard';
 import { useCiudad } from '@/lib/ciudad';
 import { useSearch } from '@/lib/useSearch';
@@ -43,10 +44,14 @@ export default function Inicio() {
       api.searchBusinesses({ order: 'calificacion', limit: 3, municipio }),
       api.searchBusinesses({ order: 'recientes', limit: 8, municipio }),
       api.countByMainCategory(municipio),
-      api.featuredBusinesses(10, municipio).catch(() => [] as Business[]),
+      // Destacados: 4 en rotación (la base los entrega en orden aleatorio; hasta 24 por municipio).
+      api.featuredBusinesses(4, municipio).catch(() => [] as Business[]),
     ])
       .then(([best, newest, n, feat]) => {
-        if (vigente) setHome({ key, error: false, featured: feat, top: best.filter((b) => b.rating != null && b.reviewCount >= MIN_REVIEWS_FOR_RANKING), recent: newest, counts: n });
+        if (!vigente) return;
+        setHome({ key, error: false, featured: feat, top: best.filter((b) => b.rating != null && b.reviewCount >= MIN_REVIEWS_FOR_RANKING), recent: newest, counts: n });
+        // Una vista por destacado mostrado (reporte de la campaña).
+        feat.forEach((b) => { api.track('destacado_view', { businessId: b.id }); });
       })
       .catch(() => { if (vigente) setHome({ key, error: true, featured: [], top: [], recent: [], counts: null }); });
     return () => { vigente = false; };
@@ -79,6 +84,7 @@ export default function Inicio() {
 
   return (
     <View style={styles.screen}>
+      <PromoPopup municipio={municipio} activa={activa} />
       <View style={[styles.statusFill, { height: insets.top }]} />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
@@ -188,7 +194,7 @@ export default function Inicio() {
                         <Text style={styles.sub}>Lugares que merecen una visita</Text>
                       </View>
                       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.carousel} contentContainerStyle={styles.carouselContent}>
-                        {featured.map((b) => <CarouselCard key={b.id} business={b} badge="Destacado" />)}
+                        {featured.map((b) => <CarouselCard key={b.id} business={b} badge="Destacado" onPress={() => { api.track('destacado_click', { businessId: b.id }); }} />)}
                       </ScrollView>
                     </View>
                   )}

@@ -28,6 +28,18 @@ export type BusinessType = 'emprendimiento' | 'establecido';
 export type BusinessStatus = 'borrador' | 'en_revision' | 'publicado' | 'rechazado';
 export type ProductStatus = 'procesando' | 'listo' | 'error';
 
+/** Pop-up publicitario vigente de una ciudad (migración 0027). Lo programa el equipo; uno por municipio y día. */
+export interface PromoPopup {
+  id: string;
+  businessId: string;
+  businessName: string;
+  logoUrl: string | null;
+  title: string;
+  text: string | null;
+  imageUrl: string | null;
+  button: string;
+}
+
 export interface Business {
   id: string;
   ownerId: string;
