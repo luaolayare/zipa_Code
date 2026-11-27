@@ -179,7 +179,12 @@ p { margin: 0 0 1em; }
 .combo-top ul, .combo-top .combo-desc { color: #DCE8E6; }
 .combo-marca { position: absolute; top: -13px; left: 24px; background: var(--mostaza); color: var(--texto); font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px; }
 .planes-reglas { margin: 32px 0 0; padding: 24px 28px 24px 48px; background: var(--marfil); border: 1px solid var(--borde); border-radius: var(--radio); color: var(--texto-cuerpo); display: grid; gap: 8px; }
-.planes-cta { margin-top: 20px; font-weight: 600; }
+.planes-subtitulo { font-size: 20px; margin: 36px 0 0; }
+.planes-subtitulo + .combos { margin-top: 28px; }
+.planes-cta { margin-top: 28px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; background: var(--verde); color: #DCE8E6; border-radius: var(--radio); padding: 28px; }
+.planes-cta h3 { color: var(--blanco); font-size: 22px; margin: 0 0 4px; }
+.planes-cta p { margin: 0; }
+.planes-cta .btn { flex-shrink: 0; }
 
 .testers { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
 .testers p { color: var(--texto-cuerpo); max-width: 52ch; }
@@ -259,7 +264,9 @@ mark.pendiente { background: var(--mostaza-suave); color: var(--mostaza-texto); 
 /* Tabletas y celulares */
 @media (max-width: 960px) {
   .hero-rejilla, .cobertura, .testers, .plan-gratis { grid-template-columns: 1fr; }
-  .combos { grid-template-columns: 1fr; }
+  .combos { grid-template-columns: 1fr; gap: 28px; }
+  .combo-top { order: -1; }
+  .planes-cta .btn { width: 100%; }
   .hero-visual { order: -1; }
   .telefono { width: 250px; transform: none; }
   .pasos, .beneficios { grid-template-columns: 1fr 1fr; }

@@ -137,6 +137,16 @@ export function inicio() {
       <p>Valores de referencia en pesos colombianos, por campaña y por municipio. Todavía no están a la venta: te avisaremos cuando abramos la publicidad.</p>
     </div>
 
+    <h3 class="planes-subtitulo">Combos: más días por menos</h3>
+    <div class="combos">
+      ${[
+        ['Impulso Express', '$24.900', '7 días de Destacado', '1 día de Pop-up', 'Ahorras $4.900', 'Para probar la publicidad o lanzar una oferta.', false],
+        ['Impulso Local', '$69.900', '30 días de Destacado', '3 días de Pop-up', 'Ahorras $9.900', 'Presencia todo el mes y una oferta especial.', true],
+        ['Impacto Premium', '$114.900', '30 días de Destacado', '7 días de Pop-up', 'Ahorras $14.900', 'Para lanzamientos y temporadas comerciales.', false],
+      ].map(([n, p, a, b, ah, d, top]) => `<article class="combo${top ? ' combo-top' : ''} revelar">${top ? '<span class="combo-marca">Recomendado · el más completo para el mes</span>' : ''}<h4>${n}</h4><p class="combo-precio">${p}</p><ul><li>${a}</li><li>${b}</li></ul><p class="combo-ahorro">${ah}</p><p class="combo-desc">${d}</p></article>`).join('')}
+    </div>
+
+    <h3 class="planes-subtitulo">O por separado</h3>
     <div class="formatos">
       <article class="formato revelar">
         <h4>Destacado</h4>
@@ -152,21 +162,19 @@ export function inicio() {
       </article>
     </div>
 
-    <div class="combos">
-      ${[
-        ['Impulso Express', '$24.900', '7 días de Destacado', '1 día de Pop-up', 'Ahorras $4.900', 'Para probar la publicidad o lanzar una oferta.', false],
-        ['Impulso Local', '$69.900', '30 días de Destacado', '3 días de Pop-up', 'Ahorras $9.900', 'Presencia todo el mes y una oferta especial.', true],
-        ['Impacto Premium', '$114.900', '30 días de Destacado', '7 días de Pop-up', 'Ahorras $14.900', 'Para lanzamientos y temporadas comerciales.', false],
-      ].map(([n, p, a, b, ah, d, top]) => `<article class="combo${top ? ' combo-top' : ''} revelar">${top ? '<span class="combo-marca">El más completo para el mes</span>' : ''}<h4>${n}</h4><p class="combo-precio">${p}</p><ul><li>${a}</li><li>${b}</li></ul><p class="combo-ahorro">${ah}</p><p class="combo-desc">${d}</p></article>`).join('')}
-    </div>
-
     <ul class="planes-reglas revelar">
       <li><b>Sin suscripción</b> ni renovación automática: pagas solo la campaña que elijas.</li>
       <li><b>Sin comisión</b> por tus ventas ni por las reservas.</li>
       <li><b>Cada campaña incluye</b> 1 municipio, 1 pieza gráfica que nos entregas, enlace a tu ficha y un reporte de vistas y toques.</li>
       <li><b>Cuidamos a quien usa la app:</b> cupos limitados de Destacados por municipio y como máximo un Pop-up al día por municipio, que cada persona ve una vez cada 72 horas.</li>
     </ul>
-    <p class="planes-cta revelar">¿Te interesa anunciar tu negocio cuando abramos? Escríbenos a ${correoEnlace(SITIO.correoSoporte, 'correo de soporte', ruta)} y te avisamos primero.</p>
+    <div class="planes-cta revelar">
+      <div>
+        <h3>¿Quieres anunciar tu negocio cuando abramos?</h3>
+        <p>Escríbenos y te avisamos primero, sin compromiso.</p>
+      </div>
+      <a class="btn btn-play" href="mailto:${SITIO.correoSoporte}?subject=${encodeURIComponent('Quiero que me avisen de la publicidad')}">Quiero que me avisen</a>
+    </div>
   </div>
 </section>
 
