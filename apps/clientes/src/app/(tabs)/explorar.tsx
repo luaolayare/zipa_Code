@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BusinessRow } from '@/components/BusinessRow';
 import { CarouselCard } from '@/components/CarouselCard';
+import { FeaturedSlider } from '@/components/FeaturedSlider';
 import { PromoPopup } from '@/components/PromoPopup';
 import { RankCard } from '@/components/RankCard';
 import { useCiudad } from '@/lib/ciudad';
@@ -193,9 +194,7 @@ export default function Inicio() {
                         <Text style={styles.h2} accessibilityRole="header">Destacados en {nombreCiudad}</Text>
                         <Text style={styles.sub}>Lugares que merecen una visita</Text>
                       </View>
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.carousel} contentContainerStyle={styles.carouselContent}>
-                        {featured.map((b) => <CarouselCard key={b.id} business={b} badge="Destacado" onPress={() => { api.track('destacado_click', { businessId: b.id }); }} />)}
-                      </ScrollView>
+                      <FeaturedSlider businesses={featured} onPressBusiness={(b) => { api.track('destacado_click', { businessId: b.id }); }} />
                     </View>
                   )}
                   {top.length > 0 && (
