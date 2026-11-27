@@ -723,6 +723,19 @@ export function createApi(db: SupabaseClient | null, options: { storage?: KeyVal
       if (error) throw error;
     },
 
+    /** Cambia el nombre de una sección del catálogo en todos sus productos («» = sin sección). */
+    async renameSection(businessId: string, from: string | null, to: string) {
+      const nuevo = to.trim().slice(0, 40) || null;
+      if (!db) {
+        demoProducts = demoProducts.map((p) => (p.businessId === businessId && (p.section?.trim() || null) === from ? { ...p, section: nuevo } : p));
+        return;
+      }
+      let q = db.from('products').update({ section: nuevo }).eq('business_id', businessId);
+      q = from === null ? q.is('section', null) : q.eq('section', from);
+      const { error } = await q;
+      if (error) throw new Error('No pudimos cambiar el nombre de la sección. Intenta de nuevo.');
+    },
+
     /** Un producto de un negocio publicado (o del propio negocio). */
     async getProduct(id: string): Promise<Product | null> {
       if (!db) return demoProducts.find((p) => p.id === id) ?? null;

@@ -1,5 +1,5 @@
 // Piezas del panel: estadísticas, fila de producto y reseña con respuesta.
-import { Button, OffensiveTextError, TextField, colors, fonts, formatCop, productVideoState, useAuth, type Product, type Review, PlateArt, availabilityLabels, type Classified, radius, spacing, typography } from '@zipa/shared';
+import { Button, OffensiveTextError, TextField, colors, fonts, formatCop, optionsCountLabel, productPriceLabel, productVideoState, useAuth, type Product, type Review, PlateArt, availabilityLabels, type Classified, radius, spacing, typography } from '@zipa/shared';
 import { ChevronRight, QrCode } from 'lucide-react-native';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -22,17 +22,17 @@ const STATE = {
   sin_video: { label: 'Solo foto', color: colors.textMuted },
 };
 
-export function ProductRow({ product, business, onPress, onToggleAvailable, grouped, first }: { product: Product; business: Classified; onPress: () => void; onToggleAvailable?: () => void; grouped?: boolean; first?: boolean }) {
+export function ProductRow({ product, business, onPress, onToggleAvailable, grouped, first, inFolder }: { product: Product; business: Classified; onPress: () => void; onToggleAvailable?: () => void; grouped?: boolean; first?: boolean; inFolder?: boolean }) {
   const labels = availabilityLabels(business);
   const s = STATE[productVideoState(product)];
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${product.name}, ${formatCop(product.priceCop)}, ${s.label}. Editar`} onPress={onPress} style={({ pressed }) => [styles.row, grouped && styles.rowGrouped, grouped && !first && styles.rowLine, pressed && { opacity: 0.85 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${product.name}, ${productPriceLabel(product)}${product.options.length ? `, ${optionsCountLabel(product)}` : ''}, ${s.label}. Editar`} onPress={onPress} style={({ pressed }) => [styles.row, grouped && styles.rowGrouped, grouped && !first && styles.rowLine, pressed && { opacity: 0.85 }]}>
       <View style={styles.thumb}>
         {product.photoUrl ? <Image resizeMethod="resize" source={{ uri: product.photoUrl }} style={styles.thumbImg} /> : <PlateArt of={business} size={64} />}
       </View>
       <View style={{ flex: 1, gap: spacing.xxs }}>
         <Text style={type.subtitle} numberOfLines={2}>{product.name}</Text>
-        <Text style={styles.price}>{formatCop(product.priceCop)}{product.section ? ` · ${product.section}` : ''}</Text>
+        <Text style={styles.price}>{productPriceLabel(product)}{product.options.length ? ` · ${optionsCountLabel(product)}` : ''}{product.section && !inFolder ? ` · ${product.section}` : ''}</Text>
         {onToggleAvailable && (
           <Pressable
             accessibilityRole="switch"
