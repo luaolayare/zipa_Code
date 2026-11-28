@@ -20,14 +20,16 @@
       },
       "env": {
         "ZIPA_PERFIL_EAS": "preview"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
       "environment": "production",
       "autoIncrement": true,
       "env": {
         "ZIPA_PERFIL_EAS": "production"
-      }
+      },
+      "channel": "production"
     },
     "production-apk": {
       "extends": "production",
@@ -38,7 +40,8 @@
       },
       "env": {
         "ZIPA_PERFIL_EAS": "production-apk"
-      }
+      },
+      "channel": "production"
     }
   },
   "submit": {

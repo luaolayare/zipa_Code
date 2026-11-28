@@ -31,6 +31,7 @@ export default function Categoria() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState(false);
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
+  const [aperturas, setAperturas] = useState(0); // cada vez que se abre el panel, arranca con el filtro actual
   // Fila de categorías: se corre sola para que la elegida quede a la vista (también si se eligió en el panel).
   const filaRef = useRef<{ scrollTo: (o: { x: number; animated: boolean }) => void } | null>(null);
   const posiciones = useRef<Record<string, number>>({});
@@ -97,7 +98,7 @@ export default function Categoria() {
         </View>
 
         <View style={styles.fila}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Filtros${nFiltros ? `, ${nFiltros} activos` : ''}`} onPress={() => setFiltrosAbiertos(true)}
+        <Pressable accessibilityRole="button" accessibilityLabel={`Filtros${nFiltros ? `, ${nFiltros} activos` : ''}`} onPress={() => { setAperturas((n) => n + 1); setFiltrosAbiertos(true); }}
           style={({ pressed }) => [styles.chip, styles.chipFiltros, pressed && { opacity: 0.85 }]}>
           <SlidersHorizontal size={18} color={colors.text} />
           <Text style={styles.chipText}>Filtros{nFiltros ? ` (${nFiltros})` : ''}</Text>
@@ -129,7 +130,7 @@ export default function Categoria() {
           </View>
         )}
 
-        <FiltrosSheet visible={filtrosAbiertos} subs={subs} valor={filtroActual} contar={contar}
+        <FiltrosSheet key={aperturas} visible={filtrosAbiertos} subs={subs} valor={filtroActual} contar={contar}
           onCerrar={() => setFiltrosAbiertos(false)}
           onAplicar={(f) => { setSubcategory(f.subcategory); setOrder(f.order); setFiltrosAbiertos(false); }} />
 

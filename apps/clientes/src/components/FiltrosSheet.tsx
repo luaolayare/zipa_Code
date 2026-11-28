@@ -25,18 +25,19 @@ export function FiltrosSheet({ visible, subs, valor, onCerrar, onAplicar, contar
   contar: (f: Filtro) => Promise<{ n: number; mas: boolean }>;
 }) {
   const insets = useSafeAreaInsets();
+  // El borrador arranca en el filtro actual: quien lo usa le cambia la `key` al abrirlo, así vuelve a empezar.
   const [borrador, setBorrador] = useState<Filtro>(valor);
-  const [conteo, setConteo] = useState<{ n: number; mas: boolean } | null>(null);
-
-  useEffect(() => { if (visible) setBorrador(valor); }, [visible, valor]);
+  // Conteo marcado con el borrador que lo pidió: si no coincide con el actual, está cargando.
+  const clave = `${borrador.subcategory ?? ''}|${borrador.order}`;
+  const [resultado, setResultado] = useState<{ clave: string; c: { n: number; mas: boolean } | null } | null>(null);
+  const conteo = resultado?.clave === clave ? resultado.c : null;
 
   useEffect(() => {
     if (!visible) return;
     let viejo = false;
-    setConteo(null);
-    contar(borrador).then((c) => { if (!viejo) setConteo(c); }).catch(() => { if (!viejo) setConteo(null); });
+    contar(borrador).then((c) => { if (!viejo) setResultado({ clave, c }); }).catch(() => { if (!viejo) setResultado({ clave, c: null }); });
     return () => { viejo = true; };
-  }, [visible, borrador, contar]);
+  }, [visible, borrador, contar, clave]);
 
   const textoBoton = conteo === null ? 'Ver resultados'
     : conteo.n === 0 ? 'Sin resultados'

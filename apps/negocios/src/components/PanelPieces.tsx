@@ -1,5 +1,5 @@
 // Piezas del panel: estadísticas, fila de producto y reseña con respuesta.
-import { Button, OffensiveTextError, TextField, colors, fonts, formatCop, optionsCountLabel, productPriceLabel, productVideoState, useAuth, type Product, type Review, PlateArt, availabilityLabels, type Classified, radius, spacing, typography } from '@zipa/shared';
+import { Button, OffensiveTextError, TextField, colors, fonts, optionsCountLabel, productPriceLabel, productVideoState, useAuth, type Product, type Review, PlateArt, availabilityLabels, type Classified, radius, spacing, typography } from '@zipa/shared';
 import { ChevronRight, QrCode } from 'lucide-react-native';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';

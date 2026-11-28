@@ -1694,6 +1694,69 @@ do $$ begin
   if not exists (select 1 from public.solicitudes_tester where correo = 'nuevo.tester@gmail.com') then raise exception 'se borró una solicitud de tester reciente'; end if;
 end $$;
 
+-- PUBLICIDAD (0027): solo el admin programa pop-ups; anon solo ve el vigente; uno por municipio y día ----
+set local role anon;
+do $$ begin
+  perform ci_pruebas.debe_fallar($q$select * from public.popups$q$, 'permission denied%');
+  perform ci_pruebas.debe_fallar($q$select public.admin_crear_popup('00000000-0000-0000-0000-0000000000b1', current_date, 1, 'Promo de prueba')$q$, 'permission denied%');
+  perform ci_pruebas.debe_fallar($q$select public.admin_reporte_publicidad()$q$, 'permission denied%');
+  perform ci_pruebas.debe_funcionar($q$select public.popup_vigente('25899')$q$);
+  perform ci_pruebas.debe_funcionar($q$select public.registrar_evento('00000000-0000-0000-0000-00000000e001', null, 'popup_view', null, '00000000-0000-0000-0000-0000000000b1', null, null, null, null)$q$);
+end $$;
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+do $$ begin
+  perform ci_pruebas.debe_fallar($q$select public.admin_crear_popup('00000000-0000-0000-0000-0000000000b1', current_date, 1, 'Promo de prueba')$q$, 'No autorizado%');
+  perform ci_pruebas.debe_fallar($q$select public.admin_reporte_publicidad()$q$, 'No autorizado%');
+end $$;
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated","aal":"aal2"}';
+do $$ begin
+  perform ci_pruebas.debe_fallar($q$select public.admin_crear_popup('00000000-0000-0000-0000-0000000000b1', current_date, 1, 'Promo de prueba')$q$, 'No autorizado%');
+end $$;
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated","aal":"aal2"}';
+do $$ begin
+  perform ci_pruebas.debe_funcionar($q$select public.admin_crear_popup('00000000-0000-0000-0000-0000000000b1', current_date, 3, 'Promo de prueba')$q$);
+  perform ci_pruebas.debe_fallar($q$select public.admin_crear_popup('00000000-0000-0000-0000-0000000000b1', current_date + 1, 1, 'Otra promo')$q$, 'Ya hay un pop-up en este municipio%');
+  perform ci_pruebas.debe_fallar($q$select public.admin_crear_popup('00000000-0000-0000-0000-0000000000b1', current_date + 5, 1, 'x')$q$, 'Revisa el título%');
+  perform ci_pruebas.debe_funcionar($q$select public.admin_reporte_publicidad()$q$);
+end $$;
+reset role;
+
+-- OPCIONES DE PRODUCTO (0028): se ven como su producto; solo la dueña las cambia; máximo 8 ------------
+insert into public.products (id, business_id, name, price_cop, status) values
+  ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000b1', 'Arepa con opciones', 6000, 'listo');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}';
+do $$ begin
+  perform ci_pruebas.debe_funcionar($q$insert into public.product_options (product_id, name, price_cop, sort_order)
+    select '00000000-0000-0000-0000-0000000000e1', 'Opción ' || g, 1000 * g, g from generate_series(1, 8) g$q$);
+  perform ci_pruebas.debe_fallar($q$insert into public.product_options (product_id, name, price_cop) values ('00000000-0000-0000-0000-0000000000e1', 'Novena', 9000)$q$, '%hasta 8 opciones%');
+  perform ci_pruebas.debe_fallar($q$insert into public.product_options (product_id, name, price_cop) values ('00000000-0000-0000-0000-0000000000e1', '   ', 9000)$q$, '%check%');
+  if ci_pruebas.filas($q$update public.product_options set available = false where name = 'Opción 1'$q$) <> 1 then raise exception 'la dueña no pudo cambiar su opción'; end if;
+end $$;
+reset role;
+set local role anon;
+do $$ begin
+  if ci_pruebas.cuenta($q$select 1 from public.product_options where product_id = '00000000-0000-0000-0000-0000000000e1'$q$) <> 8 then
+    raise exception 'anon debería ver las 8 opciones de un producto publicado';
+  end if;
+  perform ci_pruebas.debe_fallar($q$insert into public.product_options (product_id, name) values ('00000000-0000-0000-0000-0000000000e1', 'Intruso')$q$, 'permission denied%');
+end $$;
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+do $$ begin
+  perform ci_pruebas.debe_fallar($q$insert into public.product_options (product_id, name) values ('00000000-0000-0000-0000-0000000000e1', 'Intruso')$q$, '%row-level security%');
+  if ci_pruebas.filas($q$update public.product_options set price_cop = 1 where product_id = '00000000-0000-0000-0000-0000000000e1'$q$) <> 0 then raise exception 'un turista cambió opciones ajenas'; end if;
+  if ci_pruebas.filas($q$delete from public.product_options where product_id = '00000000-0000-0000-0000-0000000000e1'$q$) <> 0 then raise exception 'un turista borró opciones ajenas'; end if;
+end $$;
+reset role;
+
 -- Tablas futuras: no deben quedar expuestas solas ---------------------------------------------------
 create table public.ci_tabla_nueva (id int);
 do $$ begin
