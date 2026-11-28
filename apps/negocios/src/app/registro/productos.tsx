@@ -32,10 +32,18 @@ export default function Productos() {
   const remove = (i: number) => update({ products: draft.products.filter((_, j) => j !== i) });
 
   const next = async () => {
-    if (form.name.trim()) return setError(`Tienes un ${word} sin agregar. Toca "Agregar" o borra el nombre.`);
+    // Si dejó un producto escrito sin tocar «Agregar», se agrega solo (antes se frenaba aquí y confundía).
+    let total = count;
+    if (form.name.trim()) {
+      const e = productFormError(form, word);
+      if (e) return setError(`Antes de seguir, completa el ${word} que estás escribiendo: ${e}`);
+      update({ products: [...draft.products, { form, savedId: null }] });
+      setForm(emptyProductForm);
+      total++;
+    }
     // Al retomar un registro, los productos que ya se guardaron cuentan.
-    const saved = count === 0 && draft.businessId ? (await api.myProducts(draft.businessId).catch(() => [])).length : 0;
-    if (count === 0 && saved === 0) return setError(`Agrega al menos un ${word}.`);
+    const saved = total === 0 && draft.businessId ? (await api.myProducts(draft.businessId).catch(() => [])).length : 0;
+    if (total === 0 && saved === 0) return setError(`Agrega al menos un ${word}.`);
     setError('');
     router.push('/registro/vista-previa');
   };

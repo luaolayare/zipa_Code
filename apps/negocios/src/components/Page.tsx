@@ -7,7 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 export function Page({ children, contentStyle }: { children: ReactNode; contentStyle?: ViewStyle }) {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* En Android (Expo 58, de borde a borde) la ventana ya no se encoge sola con el teclado: también necesita «padding». */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         <ScrollView contentContainerStyle={[styles.content, contentStyle]} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
