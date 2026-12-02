@@ -1757,6 +1757,7 @@ do $$ begin
   perform ci_pruebas.debe_fallar($q$insert into public.product_options (product_id, name) values ('00000000-0000-0000-0000-0000000027e1', 'Intruso')$q$, 'permission denied%');
 end $$;
 reset role;
+delete from public.product_options where name = 'Opción 8'; -- deja un cupo: así al turista lo frena el permiso, no el tope
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000027c1","role":"authenticated"}';
 do $$ begin
