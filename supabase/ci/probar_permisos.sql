@@ -1742,10 +1742,10 @@ insert into public.products (id, business_id, name, price_cop, status) values
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000027d1","role":"authenticated"}';
 do $$ begin
+  perform ci_pruebas.debe_fallar($q$insert into public.product_options (product_id, name, price_cop) values ('00000000-0000-0000-0000-0000000027e1', '   ', 9000)$q$, '%check%');
   perform ci_pruebas.debe_funcionar($q$insert into public.product_options (product_id, name, price_cop, sort_order)
     select '00000000-0000-0000-0000-0000000027e1', 'Opción ' || g, 1000 * g, g from generate_series(1, 8) g$q$);
   perform ci_pruebas.debe_fallar($q$insert into public.product_options (product_id, name, price_cop) values ('00000000-0000-0000-0000-0000000027e1', 'Novena', 9000)$q$, '%hasta 8 opciones%');
-  perform ci_pruebas.debe_fallar($q$insert into public.product_options (product_id, name, price_cop) values ('00000000-0000-0000-0000-0000000027e1', '   ', 9000)$q$, '%check%');
   if ci_pruebas.filas($q$update public.product_options set available = false where name = 'Opción 1'$q$) <> 1 then raise exception 'la dueña no pudo cambiar su opción'; end if;
 end $$;
 reset role;
