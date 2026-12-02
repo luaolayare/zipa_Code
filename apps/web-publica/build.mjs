@@ -1,6 +1,7 @@
 // Genera el sitio estático en dist/ (para Cloudflare Pages). Sin dependencias: solo Node.
 //   node build.mjs           → compila y avisa los datos pendientes
 //   node build.mjs --estricto → falla si falta algún dato legal (úsalo antes de la versión definitiva)
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,12 +18,16 @@ cpSync(join(raiz, 'public'), dist, { recursive: true });
 cpSync(join(raiz, 'src', 'estilos.css'), join(dist, 'estilos.css'));
 cpSync(join(raiz, 'src', 'sitio.js'), join(dist, 'sitio.js'));
 
+// Versión por contenido (?v=…): si cambian los estilos o el script, nadie se queda con la copia vieja de su navegador.
+const version = (f) => createHash('sha256').update(readFileSync(join(raiz, 'src', f))).digest('hex').slice(0, 10);
+const versionar = (html) => html.replace('"/estilos.css"', `"/estilos.css?v=${version('estilos.css')}"`).replace('"/sitio.js"', `"/sitio.js?v=${version('sitio.js')}"`);
+
 const paginas = [inicio, privacidad, eliminarCuenta, soporte, terminos, noEncontrada];
 const indexables = [];
 for (const crear of paginas) {
   iniciarPagina();
   const p = crear();
-  const html = pagina(p);
+  const html = versionar(pagina(p));
   // /privacidad → privacidad/index.html (URL sin «.html»); 404 → 404.html (Cloudflare Pages la usa sola).
   const archivo = p.ruta === '/' ? 'index.html' : p.ruta === '/404' ? '404.html' : join(p.ruta.slice(1), 'index.html');
   mkdirSync(dirname(join(dist, archivo)), { recursive: true });
