@@ -5,7 +5,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * que no se relaciona con la cuenta, el correo ni la ubicación. Si algo falla, no pasa nada: la
  * analítica nunca debe romper la app.
  */
-export type AnalyticsEvent = 'app_open' | 'search' | 'category_view' | 'business_view' | 'product_view' | 'whatsapp_click' | 'maps_click';
+export type AnalyticsEvent =
+  | 'app_open' | 'search' | 'category_view' | 'business_view' | 'product_view' | 'whatsapp_click' | 'maps_click'
+  // Publicidad (migración 0027): sirven para el reporte de cada campaña.
+  | 'destacado_view' | 'destacado_click' | 'popup_view' | 'popup_click';
 
 export interface EventProps {
   businessId?: string;

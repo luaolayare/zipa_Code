@@ -8,6 +8,7 @@ import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native
 import { type } from './kit';
 import { pickPhoto, pickVideo, recordVideo, takePhoto, type MediaResult } from './media';
 import { MorePhotos, extraUri, type ExtraPhoto } from './MorePhotos';
+import { MAX_OPCIONES, OpcionesEditor, type OptionForm } from './OpcionesEditor';
 
 export interface ProductForm {
   name: string;
@@ -21,16 +22,23 @@ export interface ProductForm {
   section: string; // sección del menú ('' = sin sección)
   photoLabel: string; // descripción corta de la foto principal
   extras: ExtraPhoto[]; // hasta 3 fotos más
+  options: OptionForm[]; // tamaños, sabores o presentaciones (migración 0028), hasta 8
 }
 
-export const emptyProductForm: ProductForm = { name: '', price: '', description: '', photo: null, photoUrl: null, video: null, hasSavedVideo: false, available: true, section: '', photoLabel: '', extras: [] };
+
+export const emptyProductForm: ProductForm = { name: '', price: '', description: '', photo: null, photoUrl: null, video: null, hasSavedVideo: false, available: true, section: '', photoLabel: '', extras: [], options: [] };
 
 /** Lo que se envía a saveProduct a partir del formulario. */
 export const productInputFrom = (f: ProductForm) => ({
   photoLabel: f.photoLabel,
   photoUrl: f.photo ? null : f.photoUrl,
   extras: f.extras.map((e) => ({ id: e.id, url: e.url ?? null, file: e.file ?? null, label: e.label })),
+  options: f.options.filter((o) => o.name.trim()).map((o) => ({ name: o.name, priceCop: priceFrom(o.price), available: o.available })),
 });
+
+/** Opciones guardadas → formulario. */
+export const optionsFrom = (options: { id: string; name: string; priceCop: number | null; available: boolean }[]): OptionForm[] =>
+  options.map((o) => ({ key: o.id, name: o.name, price: o.priceCop == null ? '' : String(o.priceCop), available: o.available }));
 
 /** Formulario a partir de un producto guardado. */
 export const extrasFrom = (photos: { id: string; url: string; label: string | null }[]): ExtraPhoto[] =>
@@ -52,6 +60,14 @@ export function productFormError(f: ProductForm, word: string): string | null {
   if (f.section.trim().length > 40) return 'El nombre de la sección es muy largo (máximo 40 caracteres).';
   if (!f.photo && !f.photoUrl) return `Agrega una foto del ${word}. Es lo primero que ven los clientes.`;
   if (f.extras.length > 3) return 'Puedes agregar hasta 3 fotos más.';
+  if (f.options.length > MAX_OPCIONES) return `Puedes agregar hasta ${MAX_OPCIONES} opciones.`;
+  for (const o of f.options) {
+    if (!o.name.trim() && o.price) return 'A una opción le falta el nombre. Ej: Con queso.';
+    if (o.name.trim().length > 40) return `El nombre de la opción «${o.name.trim().slice(0, 20)}…» es muy largo (máximo 40).`;
+    const p = priceFrom(o.price);
+    if (o.name.trim() && p === null) return `Escribe el precio de la opción «${o.name.trim()}».`;
+    if (p !== null && p > MAX_PRICE_COP) return `Revisa el precio de «${o.name.trim()}»: parece demasiado alto.`;
+  }
   return null;
 }
 
@@ -89,6 +105,8 @@ export function ProductEditor({ value, onChange, business }: { value: ProductFor
         placeholder="Ej: $ 7.000"
       />
       <TextField label="Descripción (opcional)" value={value.description} onChangeText={(description) => onChange({ ...value, description })} placeholder="¿Qué lleva? ¿Cómo se sirve o cómo está hecho?" multiline maxLength={300} />
+
+      <OpcionesEditor value={value.options} onChange={(options) => onChange({ ...value, options })} word={word} />
 
       {/* Sección del menú: sugerencias para restaurantes y campo libre para todos. */}
       <View style={{ gap: spacing.sm }}>

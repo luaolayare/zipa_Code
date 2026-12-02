@@ -15,6 +15,20 @@ export const businessTypeLabel = (t: BusinessType) =>
 export const formatCop = (value: number | null) =>
   value == null ? 'Sin precio' : '$' + value.toLocaleString('es-CO');
 
+/** Precio que se muestra en la tarjeta: con opciones, «desde» la más barata disponible (migración 0028). */
+export const productPriceLabel = (p: { priceCop: number | null; options?: { priceCop: number | null; available: boolean }[] }) => {
+  const precios = (p.options ?? []).filter((o) => o.available && o.priceCop != null).map((o) => o.priceCop as number);
+  if (!precios.length) return formatCop(p.priceCop);
+  const min = Math.min(...precios);
+  return precios.some((x) => x !== min) ? `desde ${formatCop(min)}` : formatCop(min);
+};
+
+/** «3 opciones», o vacío si el producto no tiene. */
+export const optionsCountLabel = (p: { options?: unknown[] }) => {
+  const n = p.options?.length ?? 0;
+  return n === 0 ? '' : n === 1 ? '1 opción' : `${n} opciones`;
+};
+
 /** Quita tildes y mayúsculas para que la búsqueda por nombre sea tolerante. */
 export const normalize = (text: string) =>
   text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();

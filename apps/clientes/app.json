@@ -6,7 +6,7 @@
       "localmentetuyo",
       "vitrinalocal"
     ],
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -38,6 +38,7 @@
     },
     "plugins": [
       "expo-router",
+      "../../plugins/pantalla-vertical-opcional.js",
       "expo-font",
       [
         "expo-notifications",
@@ -89,6 +90,14 @@
         "projectId": "2daab65c-048f-4557-a7ca-49dbc3f71203"
       }
     },
-    "owner": "luisdev1796"
+    "owner": "luisdev1796",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/2daab65c-048f-4557-a7ca-49dbc3f71203",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }

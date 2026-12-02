@@ -6,7 +6,7 @@
       "localmentetuyonegocios",
       "vitrinanegocios"
     ],
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -37,6 +37,7 @@
     },
     "plugins": [
       "expo-router",
+      "../../plugins/pantalla-vertical-opcional.js",
       [
         "expo-image-picker",
         {
@@ -97,6 +98,14 @@
         "projectId": "3c87b418-e945-4676-8581-0d11a27c77d2"
       }
     },
-    "owner": "luisdev1796"
+    "owner": "luisdev1796",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/3c87b418-e945-4676-8581-0d11a27c77d2",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }

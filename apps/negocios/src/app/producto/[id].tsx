@@ -6,22 +6,24 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { Notice, type } from '@/components/kit';
 import { Page } from '@/components/Page';
-import { ProductEditor, emptyProductForm, extrasFrom, priceFrom, productFormError, productInputFrom, type ProductForm } from '@/components/ProductEditor';
+import { ProductEditor, emptyProductForm, extrasFrom, optionsFrom, priceFrom, productFormError, productInputFrom, type ProductForm } from '@/components/ProductEditor';
 import { BackButton } from '@/components/StepHeader';
 
 export default function ProductoScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, seccion } = useLocalSearchParams<{ id: string; seccion?: string }>();
   const isNew = id === 'nuevo';
   const { api, user } = useAuth();
   const [business, setBusiness] = useState<Business | null>(null);
-  const [form, setForm] = useState<ProductForm>(emptyProductForm);
+  // «Agregar a Arepas» desde una carpeta del panel: el producto nuevo ya viene con su sección.
+  const inicial = isNew && seccion ? { ...emptyProductForm, section: seccion } : emptyProductForm;
+  const [form, setForm] = useState<ProductForm>(inicial);
   const [saved, setSaved] = useState<Product | null>(null); // producto guardado (para mostrar el estado del video)
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState('');
   const [error, setError] = useState('');
   // Salir con cambios sin guardar (flecha, botón o gesto de «atrás») pide confirmación.
   const navigation = useNavigation();
-  const [initial, setInitial] = useState(() => JSON.stringify(emptyProductForm));
+  const [initial, setInitial] = useState(() => JSON.stringify(inicial));
   const [leaving, setLeaving] = useState(false); // guardó, borró o aceptó descartar
   const blocked = useRef<Parameters<typeof navigation.dispatch>[0] | null>(null);
   usePreventRemove(!leaving && JSON.stringify(form) !== initial, ({ data }) => {
@@ -49,7 +51,7 @@ export default function ProductoScreen() {
         if (!isNew) {
           const p = (await api.myProducts(b.id)).find((x) => x.id === id);
           if (!p) return router.back();
-          const loaded: ProductForm = { name: p.name, price: p.priceCop ? String(p.priceCop) : '', description: p.description ?? '', photo: null, photoUrl: p.photoUrl, video: null, hasSavedVideo: !!p.videoPath, available: p.available, section: p.section ?? '', photoLabel: p.photoLabel ?? '', extras: extrasFrom(p.photos) };
+          const loaded: ProductForm = { name: p.name, price: p.priceCop ? String(p.priceCop) : '', description: p.description ?? '', photo: null, photoUrl: p.photoUrl, video: null, hasSavedVideo: !!p.videoPath, available: p.available, section: p.section ?? '', photoLabel: p.photoLabel ?? '', extras: extrasFrom(p.photos), options: optionsFrom(p.options) };
           setForm(loaded);
           setInitial(JSON.stringify(loaded));
           setSaved(p);

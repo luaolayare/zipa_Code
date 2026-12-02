@@ -6,10 +6,10 @@ import { Cover } from './Cover';
 import { Rating } from './Rating';
 
 /** Tarjeta del carrusel "Recién llegados". */
-export function CarouselCard({ business: b, badge }: { business: Business; badge?: string }) {
+export function CarouselCard({ business: b, badge, onPress }: { business: Business; badge?: string; onPress?: () => void }) {
   const meta = [businessSpecialty(b), formatDistance(b.distanceM)].filter(Boolean).join(' · ');
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={b.name} onPress={() => openBusiness(b.id)} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={b.name} onPress={() => { onPress?.(); openBusiness(b.id); }} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       <Cover business={b} circle={76} ring={6} style={styles.cover}>
         {!!badge && <Text style={styles.badgeFeatured}>{badge}</Text>}
       </Cover>

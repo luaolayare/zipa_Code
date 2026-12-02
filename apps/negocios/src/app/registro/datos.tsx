@@ -1,10 +1,11 @@
 import { Button, TextField, colors, etiquetaMunicipio, municipio, type BusinessType, spacing } from '@zipa/shared';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Text } from 'react-native';
 
 import { BUSINESS_TYPES, Notice, type } from '@/components/kit';
 import { CategoryPicker } from '@/components/CategoryPicker';
+import { HorarioEditor } from '@/components/HorarioEditor';
 import { LogoPicker } from '@/components/LogoPicker';
 import { OptionCards } from '@/components/OptionChips';
 import { Page } from '@/components/Page';
@@ -16,6 +17,7 @@ import { PuntoDelLocal } from '@/components/Ubicacion';
 export default function Datos() {
   const { draft, update, reset, restored } = useRegistro();
   const [error, setError] = useState('');
+  const onHours = useCallback((hours: string) => update({ hours }), [update]);
 
   const muni = municipio(draft.municipioCodigo);
 
@@ -48,7 +50,7 @@ export default function Datos() {
       </Notice>
       <TextField label="Dirección" value={draft.address} onChangeText={(address) => update({ address })} placeholder="Ej: Calle 4 # 8-12, Centro" />
       {muni && <PuntoDelLocal municipioCodigo={muni.codigo} latitud={draft.latitud} longitud={draft.longitud} onChange={(p) => update(p)} />}
-      <TextField label="Horario" value={draft.hours} onChangeText={(hours) => update({ hours })} placeholder="Ej: Lun a sáb, 7:00 a. m. a 9:00 p. m." />
+      <HorarioEditor value={draft.hours} onChange={onHours} />
       <TextField label="WhatsApp del negocio" value={draft.whatsapp} onChangeText={(whatsapp) => update({ whatsapp })} keyboardType="phone-pad" placeholder="Ej: 300 123 4567" />
       {!!error && <Text style={type.error} accessibilityRole="alert">{error}</Text>}
       <Button title="Seguir" onPress={next} />

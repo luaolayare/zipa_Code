@@ -1,11 +1,12 @@
 // Editar los datos del negocio desde el panel.
 import { Button, TextField, colors, distanciaKm, etiquetaMunicipio, legacyCategoryFor, municipio, useAuth, type Business, type BusinessType, spacing } from '@zipa/shared';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { BUSINESS_TYPES, Notice, type } from '@/components/kit';
 import { CategoryPicker, type Classification } from '@/components/CategoryPicker';
+import { HorarioEditor } from '@/components/HorarioEditor';
 import { LogoPicker } from '@/components/LogoPicker';
 import { OptionCards } from '@/components/OptionChips';
 import { Page } from '@/components/Page';
@@ -22,6 +23,7 @@ export default function EditarNegocio() {
   const [error, setError] = useState('');
   const [lugar, setLugar] = useState<{ municipioCodigo: string; latitud: number | null; longitud: number | null }>({ municipioCodigo: '', latitud: null, longitud: null });
   const [cambiarMunicipio, setCambiarMunicipio] = useState(false);
+  const onHours = useCallback((hours: string) => setF((x) => ({ ...x, hours })), []);
   const ciudades = useEstadosCiudades();
 
   useEffect(() => {
@@ -131,7 +133,8 @@ export default function EditarNegocio() {
       )}
       <TextField label="Dirección" value={f.address} onChangeText={(address) => setF({ ...f, address })} />
       {muni && <PuntoDelLocal municipioCodigo={muni.codigo} latitud={lugar.latitud} longitud={lugar.longitud} onChange={(p) => setLugar({ ...lugar, ...p })} />}
-      <TextField label="Horario" value={f.hours} onChangeText={(hours) => setF({ ...f, hours })} placeholder="Ej: Lun a sáb, 7:00 a. m. a 9:00 p. m." />
+      {/* Se monta cuando ya cargó el negocio, para leer el horario guardado. */}
+      {original && <HorarioEditor value={f.hours} onChange={onHours} />}
       <TextField label="WhatsApp del negocio" value={f.whatsapp} onChangeText={(whatsapp) => setF({ ...f, whatsapp })} keyboardType="phone-pad" />
       {backToReview && (
         <Notice tone="warn">Cambiaste el nombre, la dirección, el municipio, el punto del local, el tipo o la categoría. Al guardar, tu negocio vuelve a revisión y deja de verse hasta que lo aprobemos de nuevo.</Notice>

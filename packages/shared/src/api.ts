@@ -8,7 +8,7 @@ import { DEMO_BUSINESSES, DEMO_PRODUCTS, DEMO_REVIEWS } from './demo';
 import type { ConsentInput } from './legal';
 import { OffensiveTextError, findOffensiveWords } from './moderation';
 import { ZIPAQUIRA, municipio as municipioPorCodigo, type EstadoCiudad } from './territorio';
-import type { Business, BusinessType, Category, CategoryNode, MainCategory, Product, ProductPhoto, Review, ReviewStatus, SearchOptions } from './types';
+import type { Business, BusinessType, PromoPopup, Category, CategoryNode, MainCategory, Product, ProductPhoto, Review, ReviewStatus, SearchOptions } from './types';
 
 /** Cédula o NIT sin puntos ni espacios: "1.234.567" → "1234567", "900.123.456-7" → "900123456-7". */
 export const normalizeIdNumber = (raw: string) => raw.replace(/[^0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
@@ -118,10 +118,12 @@ const toProduct = (r: any): Product => ({
   sortOrder: r.sort_order ?? 0,
   photoLabel: r.photo_label ?? null,
   photos: ((r.product_photos ?? []) as ProductPhoto[]).slice().sort((a, b) => a.position - b.position),
+  options: ((r.product_options ?? []) as any[]).slice().sort((a, b) => a.sort_order - b.sort_order)
+    .map((o) => ({ id: o.id, name: o.name, priceCop: o.price_cop ?? null, available: o.available ?? true })),
 });
 
 /** Columnas de producto con sus fotos adicionales (migración 0017). */
-const PRODUCT_SELECT = '*, product_photos(id, url, label, position)';
+const PRODUCT_SELECT = '*, product_photos(id, url, label, position), product_options(id, name, price_cop, available, sort_order)';
 
 /** Foto adicional tal como la edita el negocio. */
 export interface ExtraPhotoInput {
@@ -192,6 +194,14 @@ export interface ProductInput {
   photoLabel?: string | null; // descripción de la foto principal
   photoUrl?: string | null; // principal: una foto ya guardada (al elegir otra como principal)
   extras?: ExtraPhotoInput[]; // hasta 3 fotos más; si se omite, no se tocan
+  options?: ProductOptionInput[]; // opciones (tamaño, sabor…), hasta 8; si se omite, no se tocan
+}
+
+/** Opción de un producto tal como la edita el negocio (migración 0028). */
+export interface ProductOptionInput {
+  name: string;
+  priceCop: number | null;
+  available?: boolean;
 }
 
 const extFor = (mime: string, fallback: string) => {
@@ -391,6 +401,19 @@ export function createApi(db: SupabaseClient | null, options: { storage?: KeyVal
       const { data, error } = await db.rpc('negocios_destacados', { p_limite: limit, p_municipio: municipio });
       if (error) throw error;
       return ((data as unknown[]) ?? []).map(toBusiness);
+    },
+
+    /** Pop-up publicitario vigente en la ciudad, o null (migración 0027). Nunca lanza: si falla, no hay pop-up. */
+    async currentPopup(municipio: string): Promise<PromoPopup | null> {
+      if (!db) return null;
+      try {
+        const { data, error } = await db.rpc('popup_vigente', { p_municipio: municipio });
+        if (error || !data) return null;
+        const p = data as { id: string; business_id: string; negocio: string; logo_url: string | null; titulo: string; texto: string | null; imagen_url: string | null; boton: string };
+        return { id: p.id, businessId: p.business_id, businessName: p.negocio, logoUrl: p.logo_url, title: p.titulo, text: p.texto, imageUrl: p.imagen_url, button: p.boton };
+      } catch {
+        return null;
+      }
     },
 
     /** Ciudades configuradas por el equipo y su estado (las que no están, son «próximamente»). */
@@ -700,6 +723,19 @@ export function createApi(db: SupabaseClient | null, options: { storage?: KeyVal
       if (error) throw error;
     },
 
+    /** Cambia el nombre de una sección del catálogo en todos sus productos («» = sin sección). */
+    async renameSection(businessId: string, from: string | null, to: string) {
+      const nuevo = to.trim().slice(0, 40) || null;
+      if (!db) {
+        demoProducts = demoProducts.map((p) => (p.businessId === businessId && (p.section?.trim() || null) === from ? { ...p, section: nuevo } : p));
+        return;
+      }
+      let q = db.from('products').update({ section: nuevo }).eq('business_id', businessId);
+      q = from === null ? q.is('section', null) : q.eq('section', from);
+      const { error } = await q;
+      if (error) throw new Error('No pudimos cambiar el nombre de la sección. Intenta de nuevo.');
+    },
+
     /** Un producto de un negocio publicado (o del propio negocio). */
     async getProduct(id: string): Promise<Product | null> {
       if (!db) return demoProducts.find((p) => p.id === id) ?? null;
@@ -929,6 +965,9 @@ export function createApi(db: SupabaseClient | null, options: { storage?: KeyVal
           photos: input.extras
             ? input.extras.slice(0, 3).map((e, i) => ({ id: e.id ?? `demo-f-${Date.now()}-${i}`, url: e.file?.uri ?? e.url ?? '', label: e.label?.trim() || null, position: i + 1 }))
             : existing?.photos ?? [],
+          options: input.options
+            ? input.options.slice(0, 8).filter((o) => o.name.trim()).map((o, i) => ({ id: `demo-o-${Date.now()}-${i}`, name: o.name.trim(), priceCop: o.priceCop, available: o.available ?? true }))
+            : existing?.options ?? [],
         };
         if (!input.photo && input.photoUrl) p.photoUrl = input.photoUrl;
         demoProducts = [...demoProducts.filter((x) => x.id !== p.id), p];
@@ -1005,6 +1044,18 @@ export function createApi(db: SupabaseClient | null, options: { storage?: KeyVal
             ? await db.from('product_photos').update(row).eq('id', e.id)
             : await db.from('product_photos').insert({ product_id: id, ...row });
           if (error) throw new Error(error.message.includes('hasta 4 fotos') ? 'Cada producto puede tener hasta 4 fotos.' : 'No pudimos guardar las fotos. Intenta de nuevo.');
+        }
+      }
+
+      // Opciones (migración 0028): se reemplazan completas, en el orden en que las dejó el negocio.
+      if (input.options) {
+        const { error: eDel } = await db.from('product_options').delete().eq('product_id', id);
+        if (eDel) throw new Error('No pudimos guardar las opciones. Intenta de nuevo.');
+        const filas = input.options.slice(0, 8).filter((o) => o.name.trim())
+          .map((o, i) => ({ product_id: id, name: o.name.trim().slice(0, 40), price_cop: o.priceCop, available: o.available ?? true, sort_order: i }));
+        if (filas.length) {
+          const { error: eIns } = await db.from('product_options').insert(filas);
+          if (eIns) throw new Error(eIns.message.includes('hasta 8') ? 'Un producto puede tener hasta 8 opciones.' : 'No pudimos guardar las opciones. Intenta de nuevo.');
         }
       }
 

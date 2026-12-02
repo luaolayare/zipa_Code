@@ -50,7 +50,7 @@ export function Destacar({ negocios, hoy }: { negocios: { id: string; name: stri
         <label style={{ flex: 1, minWidth: 220 }}>Nota interna (plan, pago…) <input value={nota} onChange={(e) => setNota(e.target.value)} maxLength={200} placeholder="Ej: Plan mensual, pagó el 16/11" /></label>
         <button className="btn primary" disabled={cargando}>{cargando ? 'Guardando…' : 'Destacar'}</button>
       </div>
-      <p className="small muted">Orden: el número más bajo aparece primero. La nota solo la ve el equipo.</p>
+      <p className="small muted">Hasta 24 destacados a la vez por municipio; la app muestra 4 al azar en cada visita (rotación), así que el orden ya no cambia quién sale primero. Planes de referencia: 7 días $9.900 · 30 días $29.900. La nota solo la ve el equipo. Vistas y toques en «Publicidad».</p>
       {!!error && <p className="notice error small" role="alert">{error}</p>}
       {!!ok && <p className="notice ok small" role="status">{ok}</p>}
     </form>

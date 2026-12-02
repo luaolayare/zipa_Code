@@ -18,6 +18,7 @@ export * from './demo';
 export * from './legal';
 export * from './territorio';
 export * from './moderation';
+export * from './horario';
 export { confirmAsync } from './ui/confirm';
 export { ReportView } from './ui/ReportView';
 export { DeleteAccountButton } from './ui/DeleteAccountButton';

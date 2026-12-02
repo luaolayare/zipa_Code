@@ -1,4 +1,4 @@
-import { PlateArt, colors, fonts, formatCop, radius, sizes, spacing, typography, type Product, availabilityLabels, type Classified } from '@zipa/shared';
+import { PlateArt, colors, fonts, optionsCountLabel, productPriceLabel, radius, sizes, spacing, typography, type Product, availabilityLabels, type Classified } from '@zipa/shared';
 import { router } from 'expo-router';
 import { Play } from 'lucide-react-native';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -7,9 +7,10 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 export function ProductCard({ product: p, business, seed }: { product: Product; business: Classified; seed: number }) {
   const labels = availabilityLabels(business);
   const hasVideo = p.videoStatus === 'aprobado' && !!p.videoPath;
+  const opciones = optionsCountLabel(p);
   const open = () => router.push({ pathname: '/producto/[id]', params: { id: p.id } });
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${p.name}, ${formatCop(p.priceCop)}${p.available ? '' : `, ${labels.off.toLowerCase()}`}${hasVideo ? ', con video' : ''}`} onPress={open} style={({ pressed }) => [styles.card, !p.available && styles.off, pressed && { opacity: 0.88 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${p.name}, ${productPriceLabel(p)}${opciones ? `, ${opciones}` : ''}${p.available ? '' : `, ${labels.off.toLowerCase()}`}${hasVideo ? ', con video' : ''}`} onPress={open} style={({ pressed }) => [styles.card, !p.available && styles.off, pressed && { opacity: 0.88 }]}>
       <View style={[styles.thumb, { backgroundColor: seed % 2 ? colors.stage3d : colors.neutralSoft }]}>
         {p.photoUrl ? <Image resizeMethod="resize" source={{ uri: p.photoUrl }} style={styles.photo} /> : <PlateArt of={business} size={120} seed={seed} />}
         {!p.available && <Text style={styles.badgeOff}>{labels.off}</Text>}
@@ -22,7 +23,8 @@ export function ProductCard({ product: p, business, seed }: { product: Product; 
       </View>
       <View style={styles.body}>
         <Text style={styles.name} numberOfLines={3}>{p.name}</Text>
-        <Text style={styles.price}>{formatCop(p.priceCop)}</Text>
+        <Text style={styles.price}>{productPriceLabel(p)}</Text>
+        {!!opciones && <Text style={styles.opciones}>{opciones}</Text>}
         <View style={styles.button}>
           <Text style={styles.buttonText}>{hasVideo ? 'Ver video' : 'Ver'}</Text>
         </View>
@@ -41,6 +43,7 @@ const styles = StyleSheet.create({
   body: { padding: spacing.sm, gap: spacing.xs }, // 12: la tarjeta mide media pantalla
   name: { ...typography.body, fontFamily: fonts.bold, color: colors.text }, // 16 en la cuadrícula de dos columnas: el nombre cabe en 2 líneas
   price: { ...typography.label, fontFamily: fonts.bold, fontSize: typography.subtitle.fontSize, color: colors.price },
+  opciones: { ...typography.caption, fontFamily: fonts.semibold, color: colors.textMuted, marginTop: -spacing.xxs },
   button: { marginTop: spacing.xxs, minHeight: sizes.touchMin, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   buttonText: { ...typography.label, fontFamily: fonts.bold, color: colors.primary },
 });

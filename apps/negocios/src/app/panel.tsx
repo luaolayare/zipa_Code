@@ -8,7 +8,8 @@ import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleS
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Notice, SectionTitle, StatusPill, type } from '@/components/kit';
-import { ProductRow, ReviewItem, Stat } from '@/components/PanelPieces';
+import { CatalogoCarpetas } from '@/components/CatalogoCarpetas';
+import { ReviewItem, Stat } from '@/components/PanelPieces';
 import { QrMini } from '@/components/QrPoster';
 import { usePushPrompt } from '@/lib/notificaciones';
 import { draftFromBusiness, useRegistro } from '@/components/RegistroContext';
@@ -159,23 +160,23 @@ export default function Panel() {
           {products.length === 0 ? (
             <Text style={type.body}>Aún no tienes {word}s. Agrega el primero con su foto y, si quieres, un video corto.</Text>
           ) : (
-            <View style={styles.productList}>
-            {products.map((p, i) => (
-              <ProductRow
-                key={p.id}
-                grouped
-                first={i === 0}
-                product={p}
-                business={business}
-                onPress={() => router.push({ pathname: '/producto/[id]', params: { id: p.id } })}
-                onToggleAvailable={async () => {
-                  // Cambio inmediato en pantalla; si falla, se revierte.
-                  setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, available: !p.available } : x)));
-                  try { await api.setProductAvailable(p.id, !p.available); } catch { setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, available: p.available } : x))); }
-                }}
-              />
-            ))}
-            </View>
+            <CatalogoCarpetas
+              products={products}
+              business={business}
+              word={word}
+              onOpen={(p) => router.push({ pathname: '/producto/[id]', params: { id: p.id } })}
+              onToggle={async (p) => {
+                // Cambio inmediato en pantalla; si falla, se revierte.
+                setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, available: !p.available } : x)));
+                try { await api.setProductAvailable(p.id, !p.available); } catch { setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, available: p.available } : x))); }
+              }}
+              onAdd={(section) => router.push({ pathname: '/producto/[id]', params: section ? { id: 'nuevo', seccion: section } : { id: 'nuevo' } })}
+              onRename={async (from, to) => {
+                await api.renameSection(business.id, from, to);
+                const nuevo = to.trim() || null;
+                setProducts((list) => list.map((x) => ((x.section?.trim() || null) === from ? { ...x, section: nuevo } : x)));
+              }}
+            />
           )}
           {videosRechazados > 0 && (
             <Notice tone="danger">{videosRechazados === 1 ? 'Hay un video que no aprobamos.' : `Hay ${videosRechazados} videos que no aprobamos.`} Toca el producto para ver el motivo y grabar uno nuevo.</Notice>

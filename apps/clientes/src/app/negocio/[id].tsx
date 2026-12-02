@@ -1,5 +1,5 @@
 // Detalle del negocio: portada, calificación, menú o vitrina, contacto y reseñas.
-import { Button, WhatsAppIcon, groupMenu, businessCover, businessTypeLabel, categoryLabel, colors, confirmAsync, fonts, radius, sizes, spacing, typography, formatPriceLevel, formatRating, useAuth, type Business, type Product, type Review, catalogTitle, productWord, configuredSocial, deliverySummary, socialLabel, type BusinessLinks, restaurantOf } from '@zipa/shared';
+import { Button, WhatsAppIcon, businessCover, businessTypeLabel, categoryLabel, colors, confirmAsync, fonts, radius, sizes, spacing, typography, formatPriceLevel, formatRating, useAuth, type Business, type Product, type Review, catalogTitle, productWord, configuredSocial, deliverySummary, socialLabel, type BusinessLinks, restaurantOf } from '@zipa/shared';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { AtSign, Ban, CalendarDays, Camera, Flag, Globe, MapPin, Package, QrCode } from 'lucide-react-native';
@@ -8,7 +8,7 @@ import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, T
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/components/BackButton';
-import { ProductCard } from '@/components/ProductCard';
+import { ALTO_BARRA, MenuCatalogo, SeccionesBarra, type MapaMenu, type Seccion } from '@/components/MenuCatalogo';
 import { mapsUrl, setPendingVisit, takePendingVisit, takeReviewed, whatsappUrl } from '@/lib/contacto';
 
 const REVIEWS_PAGE = 20;
@@ -66,6 +66,15 @@ export default function NegocioDetalle() {
   // peticiones). Si aun así falla, la pantalla ofrece «Intentar de nuevo». `loadSeq` descarta
   // respuestas de una carga anterior (otra pulsación o la persona salió) para que no se pisen.
   const loadSeq = useRef(0);
+  const scrollRef = useRef<{ scrollTo: (o: { y: number; animated: boolean }) => void } | null>(null);
+  const scrollY = useRef(0);
+  // Barra fija de secciones del menú: aparece cuando las pestañas del menú salen de la pantalla.
+  const [menu, setMenu] = useState<{ mapa: MapaMenu; secciones: Seccion[] } | null>(null);
+  const [barra, setBarra] = useState<{ visible: boolean; activa: string | null }>({ visible: false, activa: null });
+  const getScrollY = useCallback(() => scrollY.current, []);
+  // Con la barra fija (fondo claro) la hora y la batería van oscuras; sobre el encabezado de color, claras.
+  useEffect(() => { setStatusBarStyle(barra.visible ? 'dark' : 'light'); }, [barra.visible]);
+  const onMapa = useCallback((mapa: MapaMenu | null, secciones: Seccion[]) => setMenu(mapa ? { mapa, secciones } : null), []);
   const [loading, setLoading] = useState(false);
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
@@ -159,8 +168,24 @@ export default function NegocioDetalle() {
     await loadReviews();
   };
 
+  // Las pestañas del menú llevan a cada sección, dejando espacio para la barra fija.
+  const tope = insets.top + ALTO_BARRA + spacing.sm;
+  const irA = (yContenido: number) => {
+    scrollRef.current?.scrollTo({ y: Math.max(0, yContenido - tope), animated: true });
+  };
+  const alDesplazar = (y: number) => {
+    scrollY.current = y;
+    if (!menu) return;
+    const visible = y + insets.top > menu.mapa.tabsY + ALTO_BARRA && y + tope < menu.mapa.finY;
+    let activa: string | null = null;
+    for (const s of menu.secciones) if ((menu.mapa.y[s.clave] ?? Infinity) <= y + tope + 8) activa = s.clave;
+    if (visible !== barra.visible || activa !== barra.activa) setBarra({ visible, activa });
+  };
+
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: spacing.xxxl + insets.bottom }}>
+    <View style={{ flex: 1 }}>
+    <ScrollView ref={scrollRef as never} onScroll={(e) => alDesplazar(e.nativeEvent.contentOffset.y)} scrollEventThrottle={32}
+      style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: spacing.xxxl + insets.bottom }}>
       <View style={[styles.header, { backgroundColor: cover, paddingTop: insets.top + spacing.sm }]}>
         <BackButton onDark />
         <View style={styles.identity}>
@@ -251,15 +276,8 @@ export default function NegocioDetalle() {
         {products.length === 0 ? (
           <Text style={styles.muted}>Este negocio aún no ha subido productos.</Text>
         ) : (
-          // Por secciones; si ningún producto tiene sección, una sola grilla sin título.
-          groupMenu(products).map(({ section, items }, g, all) => (
-            <View key={section ?? 'sin-seccion'} style={{ gap: spacing.sm }}>
-              {(section || all.length > 1) && <Text style={styles.menuSection} accessibilityRole="header">{section ?? 'Más del menú'}</Text>}
-              <View style={styles.grid}>
-                {items.map((p, i) => <ProductCard key={p.id} product={p} business={business} seed={g * 10 + i} />)}
-              </View>
-            </View>
-          ))
+          // Por secciones, con pestañas y «Ver los N»; si ningún producto tiene sección, una sola grilla.
+          <MenuCatalogo products={products} business={business} getScrollY={getScrollY} irA={irA} onMapa={onMapa} />
         )}
         {products.length > 0 && <Text style={styles.muted}>Para pedir o preguntar por un {productWord(business)}, escríbele al negocio por WhatsApp.</Text>}
 
@@ -324,6 +342,12 @@ export default function NegocioDetalle() {
         </Pressable>
       </View>
     </ScrollView>
+    {menu && barra.visible && (
+      <View style={[styles.barraFija, { paddingTop: insets.top, height: insets.top + ALTO_BARRA }]}>
+        <SeccionesBarra fija secciones={menu.secciones} activa={barra.activa} onElegir={(c) => { const y = menu.mapa.y[c]; if (y !== undefined) irA(y); }} />
+      </View>
+    )}
+    </View>
   );
 }
 
@@ -384,6 +408,7 @@ const styles = StyleSheet.create({
   contactSub: typography.caption,
   h2: { ...typography.heading, marginTop: spacing.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  barraFija: { position: 'absolute', top: 0, left: 0, right: 0, justifyContent: 'center', backgroundColor: colors.background, borderBottomWidth: 1, borderBottomColor: colors.border },
   muted: { ...typography.body, color: colors.textMuted },
   emptyTitle: { ...typography.heading, textAlign: 'center' },
   review: { gap: spacing.xs, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },

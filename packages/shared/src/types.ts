@@ -28,6 +28,18 @@ export type BusinessType = 'emprendimiento' | 'establecido';
 export type BusinessStatus = 'borrador' | 'en_revision' | 'publicado' | 'rechazado';
 export type ProductStatus = 'procesando' | 'listo' | 'error';
 
+/** Pop-up publicitario vigente de una ciudad (migración 0027). Lo programa el equipo; uno por municipio y día. */
+export interface PromoPopup {
+  id: string;
+  businessId: string;
+  businessName: string;
+  logoUrl: string | null;
+  title: string;
+  text: string | null;
+  imageUrl: string | null;
+  button: string;
+}
+
 export interface Business {
   id: string;
   ownerId: string;
@@ -71,9 +83,18 @@ export interface Product {
   status: ProductStatus;
   photoLabel: string | null; // descripción corta de la foto principal
   photos: ProductPhoto[]; // hasta 3 fotos más (otros diseños o presentaciones)
+  options: ProductOption[]; // tamaños, sabores o presentaciones con su precio (migración 0028), hasta 8
   available: boolean; // false: "No disponible hoy" (sigue en el menú)
   section: string | null; // sección del menú: "Entradas", "Bebidas"...
   sortOrder: number;
+}
+
+/** Opción de un producto: «Sencilla $5.000», «Con queso $7.000»… (migración 0028). */
+export interface ProductOption {
+  id: string;
+  name: string;
+  priceCop: number | null;
+  available: boolean;
 }
 
 export type VideoStatus = 'pendiente' | 'aprobado' | 'rechazado';
