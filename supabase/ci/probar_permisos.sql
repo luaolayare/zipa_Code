@@ -1701,7 +1701,7 @@ do $$ begin
   perform ci_pruebas.debe_fallar($q$select public.admin_crear_popup('00000000-0000-0000-0000-0000000000b1', current_date, 1, 'Promo de prueba')$q$, 'permission denied%');
   perform ci_pruebas.debe_fallar($q$select public.admin_reporte_publicidad()$q$, 'permission denied%');
   perform ci_pruebas.debe_funcionar($q$select public.popup_vigente('25899')$q$);
-  perform ci_pruebas.debe_funcionar($q$select public.registrar_evento('00000000-0000-0000-0000-00000000e001', null, 'popup_view', null, '00000000-0000-0000-0000-0000000000b1', null, null, null, null)$q$);
+  perform ci_pruebas.debe_funcionar($q$select public.registrar_evento('00000000-0000-0000-0000-00000000e001', '00000000-0000-0000-0000-00000000e002', 'clientes', 'popup_view', '00000000-0000-0000-0000-0000000000b1')$q$);
 end $$;
 reset role;
 set local role authenticated;
